@@ -1,0 +1,29 @@
+// A night city where every window is one job. Deterministic, so the same jobs always build the same skyline.
+const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647, LAMP = ['#ffcf70', '#ffdc94', '#ffc25a', '#ffe9bd', '#ffb648'];
+export class City {
+  constructor(jobs) { // towers: one per company; small companies share buildings
+    const m = new Map(); for (const j of jobs) (m.get(j.c) || m.set(j.c, []).get(j.c)).push(j); const R = rnd(4242), big = [], small = [];
+    for (const [c, l] of m) l.length > 19 ? big.push({ name: c, jobs: l }) : small.push(...l); for (let i = 0; i < small.length; i += 48) big.push({ name: '', jobs: small.slice(i, i + 48) });
+    big.sort((a, b) => b.jobs.length - a.jobs.length); const row = []; big.forEach((b, i) => i % 2 ? row.push(b) : row.unshift(b)); for (let i = 0; i < row.length; i++) { const k = Math.min(row.length - 1, Math.max(0, i + Math.round((R() - .5) * 9))); [row[i], row[k]] = [row[k], row[i]]; }
+    this.towers = row; this.jobs = jobs; jobs.forEach(j => { j.v = 0; j.z = R(); j.k = LAMP[R() * 5 | 0]; }); this.seed = row.map(() => [R(), R(), R()]);
+  }
+  layout(W, H, wide, ground = 26, part = .56) { this.ground = ground; // picks the biggest windows that fit `wide` pixels
+    this.W = W; this.H = H; for (let s = 26; s >= 2; s -= .25) { const cw = s, ch = s * 1.32, max = Math.floor(H * part / ch) - 3; let x = s; const out = [];
+      this.towers.forEach((t, i) => { const n = t.jobs.length, [a, b] = this.seed[i], mid = 1 - Math.abs(i / (this.towers.length - 1) - .5) * 1.1, want = Math.max(6, Math.round(max * Math.min(1, .3 + a * .42 + mid * .34))), cols = Math.max(2, Math.ceil(n / want)), rows = Math.ceil(n / cols), w = (cols + .8) * cw, h = (rows + 1.1 + b * 1.6) * ch; out.push({ x, y: H - ground - h, w, h, cols, rows, t, i }); x += w + s * .45; });
+      if (x <= wide || s === 2) { this.s = s; this.cw = cw; this.ch = ch; this.b = out; this.wide = x; break; } }
+    for (const b of this.b) b.t.jobs.forEach((j, k) => { j.x = b.x + (.4 + k % b.cols) * this.cw + this.cw * .16; j.y = b.y + (.8 + (k / b.cols | 0)) * this.ch; }); const R = rnd(99); this.stars = Array.from({ length: 150 }, () => [R(), R() * .62, .4 + R() * 1.3, .25 + R() * .7]);
+    this.offset = Math.max(0, (W - this.wide) / 2); return this;
+  }
+  base(g, dpr) { // sky and walls, drawn once
+    const { W, H } = this, L = document.createElement('canvas'); L.width = Math.ceil(Math.max(W, this.wide) * dpr); L.height = H * dpr; const c = L.getContext('2d'); c.scale(dpr, dpr);
+    this.b.forEach(b => { const s = this.seed[b.i]; const f = c.createLinearGradient(0, b.y, 0, H); f.addColorStop(0, ['#1a2148', '#171d40', '#1d2350'][s[2] * 3 | 0]); f.addColorStop(1, '#0d1129'); c.fillStyle = f; c.fillRect(b.x, b.y, b.w, H - b.y); c.fillStyle = '#ffffff12'; c.fillRect(b.x, b.y, b.w, 1.2); c.fillStyle = '#171d40';
+      if (s[0] > .66) { c.fillRect(b.x + b.w * .5, b.y - this.ch * 2.6, Math.max(1, this.s * .16), this.ch * 2.6); c.fillStyle = '#ff5b4d'; c.beginPath(); c.arc(b.x + b.w * .5, b.y - this.ch * 2.6, Math.max(1.2, this.s * .22), 0, 7); c.fill(); } else if (s[0] > .36) c.fillRect(b.x + b.w * (.15 + s[1] * .4), b.y - this.ch * .8, this.cw * 1.5, this.ch * .8); });
+    const R = rnd(7); c.fillStyle = '#04061a'; c.fillRect(0, H - this.ground, L.width, this.ground); for (let x = 0; x < L.width / dpr; x += 9 + R() * 26) { c.beginPath(); c.arc(x, H - this.ground + 2, 4 + R() * 7, 3.14, 0); c.fill(); } this.layer = L;
+  }
+  sky(g, glow) { const { W, H } = this, f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#070a1c'); f.addColorStop(.55, '#141a40'); f.addColorStop(1, glow > .02 ? `rgb(${46 + 90 * glow},${38 + 42 * glow},${84 - 10 * glow})` : '#2e2654'); g.fillStyle = f; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of this.stars) { g.globalAlpha = a * (1 - glow * .7); g.fillStyle = '#dfe4ff'; g.fillRect(x * W, y * H, r, r); } g.globalAlpha = 1;
+    const slim = W < H * 1.1, mx = W * (slim ? .88 : .86), my = H * (slim ? .43 : .2), r = Math.min(34, W * .055); if (W < 700) return; g.save(); g.shadowColor = '#dfe4ff'; g.shadowBlur = 34; g.fillStyle = '#eef0ff'; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore(); g.fillStyle = '#0b1029'; g.beginPath(); g.arc(mx - r * .42, my - r * .16, r * .88, 0, 7); g.fill(); }
+  draw(g, dpr, pan, glow) { const w = this.cw * .62, h = this.ch * .62, o = this.offset - pan; this.sky(g, glow); g.fillStyle = '#04061a'; g.fillRect(0, this.H - this.ground, this.W, this.ground); g.drawImage(this.layer, 0, 0, this.layer.width, this.layer.height, o, 0, this.layer.width / dpr, this.H);
+    for (const j of this.jobs) { const x = j.x + o; if (x < -20 || x > this.W + 20) continue; if (j.v < .99) { g.fillStyle = j.n == null ? '#33407a' : '#080b1e'; g.fillRect(x, j.y, w, h); } if (j.v > .01) { g.globalAlpha = j.v; if (this.few) { g.fillStyle = '#ffc25a22'; g.fillRect(x - w * .8, j.y - h * .6, w * 2.6, h * 2.2); g.fillStyle = '#ffc25a2e'; g.fillRect(x - w * .35, j.y - h * .28, w * 1.7, h * 1.56); } g.fillStyle = j.k; g.fillRect(x, j.y, w, h); g.globalAlpha = 1; } } }
+  names(g, pan) { g.fillStyle = '#c4cbf0'; g.textAlign = 'center'; const px = Math.max(10, Math.min(13, this.s * 1.5)); g.font = `400 ${px}px B, sans-serif`; let last = -1e9; for (const b of [...this.b].sort((p, q) => p.x - q.x)) { if (!b.t.name) continue; const x = b.x + b.w / 2 + this.offset - pan, w = g.measureText(b.t.name).width; if (w > b.w * 1.5 + 8 || x - w / 2 < last + 8) continue; g.fillText(b.t.name, x, b.y - this.ch * (this.seed[b.i][0] > .66 ? 3.1 : 1.1)); last = x + w / 2; } }
+  at(x, y, pan) { x -= this.offset - pan; let best = null, d = Math.max(16, this.s * 1.5) ** 2; for (const j of this.jobs) { const q = (j.x + this.cw * .3 - x) ** 2 + (j.y + this.ch * .3 - y) ** 2 - (j.v > .5 ? 160 : 0); if (q < d) { d = q; best = j; } } return best; }
+}
