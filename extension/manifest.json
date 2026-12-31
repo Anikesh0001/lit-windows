@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3, "name": "Lit Apply", "version": "0.1.0", "minimum_chrome_version": "111",
+  "description": "Fills job application forms with your own saved details. You check them and press Submit yourself.",
+  "icons": { "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "My details" }, "options_page": "me.html",
+  "permissions": ["storage"],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [
+    { "matches": ["https://litwindows.pages.dev/*"], "js": ["site.js"], "run_at": "document_start" },
+    { "matches": ["https://job-boards.greenhouse.io/*", "https://boards.greenhouse.io/*", "https://job-boards.eu.greenhouse.io/*", "https://boards.eu.greenhouse.io/*", "https://jobs.lever.co/*", "https://jobs.eu.lever.co/*", "https://jobs.ashbyhq.com/*", "https://jobs.smartrecruiters.com/*"], "js": ["rules.js", "fill.js"], "run_at": "document_idle" }
+  ]
+}

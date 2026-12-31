@@ -11,10 +11,10 @@
  <section id="dial"><label for="yrs">I have <output id="out" for="yrs">0 years</output> of experience</label>
   <input id="yrs" type="range" min="0" max="15" step="1" value="0"><div class="ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15+</span></div>
   <div class="row"><select id="town" aria-label="City"></select><input id="q" type="search" placeholder="Role, like data or sales" aria-label="Role"></div></section>
- <section id="list"><h2 id="lh"></h2><p id="ln" class="dim"></p><ul id="jobs"></ul><button id="more">Show more</button></section>
+ <section id="list"><h2 id="lh"></h2><p id="ln" class="dim"></p><p id="mine" hidden></p><p id="get" hidden><a href="/apply">Get one-click Apply</a> and these forms fill in with your details. Free, for Chrome on a computer.</p><ul id="jobs"></ul><button id="more">Show more</button></section>
  <section id="junior"><h2>“Junior”, they said</h2><p class="dim">Job titles with “junior” in them, and what the same post asks for.</p><ul id="jr"></ul></section>
  <section id="how"><h2>How the windows are counted</h2><p id="howt"></p><p>A window lights up when the years you have reach the fewest years the post asks for. If a post gives more than one number, the biggest requirement counts. Internships and trainee jobs that give no number count as zero. Posts that say nothing stay dim blue.</p><p>This is not every job in India. Naukri, government jobs and many big IT firms are not in it. A computer reads the posts, so it can misread one. The post itself is always right: read it before you apply.</p><p class="dim">Made by <a href="https://x.com/anikeshkr0002">Anikesh</a>. No login, no tracking. <a href="https://github.com/Anikesh0001/lit-windows">See the code</a>.</p></section>
 </main>
-<div id="card" role="dialog" aria-label="Job" hidden><button id="cx" aria-label="Close">✕</button><p id="cc"></p><h3 id="ct"></h3><p id="cq"></p><a id="cu" target="_blank" rel="noopener">Open the job post</a></div>
+<div id="card" role="dialog" aria-label="Job" hidden><button id="cx" aria-label="Close">✕</button><p id="cc"></p><h3 id="ct"></h3><p id="cq"></p><div id="ca" class="acts"></div></div>
 <div id="shot" role="dialog" aria-label="Share" hidden><canvas id="pic" width="1080" height="1350"></canvas><div><button id="send">Share picture</button><button id="copy">Copy text</button><button id="sx">Close</button></div></div>
 <script type="module" src="/app.js"></script></body></html>

@@ -1,0 +1,4 @@
+// Runs on Lit Windows. The page learns only that the extension exists and which jobs were applied to, never your details.
+const tell = () => chrome.runtime.sendMessage({ t: 'list' }, ids => { if (chrome.runtime.lastError) return; document.documentElement.dataset.litApply = '1'; document.dispatchEvent(new CustomEvent('lit-apply', { detail: JSON.stringify(ids || []) })); });
+document.addEventListener('lit-hello', tell); document.addEventListener('DOMContentLoaded', tell); document.addEventListener('visibilitychange', () => document.hidden || tell());
+document.addEventListener('click', e => { const a = e.isTrusted && e.target.closest?.('a[data-job]'); if (a) chrome.runtime.sendMessage({ t: 'expect', id: a.dataset.job, url: a.href }); }, true); document.addEventListener('auxclick', e => { const a = e.isTrusted && e.target.closest?.('a[data-job]'); if (a) chrome.runtime.sendMessage({ t: 'expect', id: a.dataset.job, url: a.href }); }, true);
