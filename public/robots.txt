@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://litwindows.pages.dev/sitemap.xml
