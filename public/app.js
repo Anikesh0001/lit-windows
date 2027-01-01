@@ -1,7 +1,7 @@
 import { City } from './city.js';
 const $ = q => document.querySelector(q), F = n => n.toLocaleString('en-IN'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const load = async () => { for (const u of ['https://raw.githubusercontent.com/Anikesh0001/lit-windows/data/jobs.json', '/jobs.json']) try { const r = await fetch(u, { signal: AbortSignal.timeout(6000) }); if (r.ok) { const d = await r.json(); if (d.jobs?.length > 500) return d; } } catch { } throw 0; };
-let D, city, years = 0, town = '', word = '', fresh = 0, pan = 0, shown = 12, intro = false, raf = 0, glow = 0;
+let D, city, years = 0, town = '', word = '', fresh = 0, savedView = false, pan = 0, shown = 12, intro = false, raf = 0, glow = 0;
 const cv = $('#city'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
 const fits = j => (!town || j.p.split(', ').includes(town)) && (!word || (j.t + ' ' + j.c).toLowerCase().includes(word)), top = () => years >= 15 ? 99 : years;
 const lit = j => j.n != null && j.n <= top() && fits(j);
@@ -20,19 +20,29 @@ let shownNum = 0; const number = n => { shownNum = n; $('#num').textContent = F(
 function tell() {
   const all = D.jobs.filter(fits).length, n = D.jobs.filter(lit).length; $('#out').textContent = years === 0 ? '0 years' : years >= 15 ? '15+ years' : years === 1 ? '1 year' : years + ' years'; $('#yrs').style.setProperty('--p', years / 15 * 100 + '%'); $('#yrs').setAttribute('aria-valuetext', yr(years));
   $('#line').textContent = intro ? `open jobs in India. One window each.` : `of ${F(all)} jobs ${town && town !== 'Remote' ? 'in ' + town : town ? 'marked remote' : 'in India'} are open to someone with ${yr(years)}`;
-  const cut = fresh ? Date.now() / 36e5 - fresh * 24 : 0, L = D.jobs.filter(j => lit(j) && (!fresh || j.h >= cut)).sort((a, b) => b.h - a.h), nl = L.length;
-  $('#lh').textContent = nl ? `${F(nl)} ${nl === 1 ? 'job says' : 'jobs say'} yes to ${yr(years)}` : fresh && n ? `Nothing posted that recently` : 'No window is lit here';
-  const by = {}; L.forEach(j => by[j.c] = (by[j.c] || 0) + 1); const e = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; $('#ln').textContent = nl ? `Newest first.${fresh ? ` Only jobs from the ${freshLabel(fresh)}.` : ''} ${nl > 12 && e[1] / nl > .25 ? `${e[1]} of them are at ${e[0]}. ` : ''}Every link goes to the company’s own post.` : 'Try another city, another word, a wider time, or one more year.';
+  let L, nl;
+  if (savedView) {
+    L = D.jobs.filter(j => saved[j.i]).sort((a, b) => b.h - a.h); nl = L.length;
+    $('#lh').textContent = nl ? `${F(nl)} saved ${nl === 1 ? 'job' : 'jobs'}` : 'No saved jobs yet';
+    $('#ln').textContent = nl ? 'Newest first. Tap “★ Saved” on a job to remove it. Saved only on this device.' : 'Tap “☆ Save” on any job and it waits for you here. Nothing leaves this device.';
+  } else {
+    const cut = fresh ? Date.now() / 36e5 - fresh * 24 : 0; L = D.jobs.filter(j => lit(j) && (!fresh || j.h >= cut)).sort((a, b) => b.h - a.h); nl = L.length;
+    $('#lh').textContent = nl ? `${F(nl)} ${nl === 1 ? 'job says' : 'jobs say'} yes to ${yr(years)}` : fresh && n ? `Nothing posted that recently` : 'No window is lit here';
+    const by = {}; L.forEach(j => by[j.c] = (by[j.c] || 0) + 1); const e = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; $('#ln').textContent = nl ? `Newest first.${fresh ? ` Only jobs from the ${freshLabel(fresh)}.` : ''} ${nl > 12 && e[1] / nl > .25 ? `${e[1]} of them are at ${e[0]}. ` : ''}Every link goes to the company’s own post.` : 'Try another city, another word, a wider time, or one more year.';
+  }
   const m = Object.keys(mine).length; $('#mine').hidden = !m; $('#mine').textContent = m === 1 ? 'You applied to 1 job. Its window is green.' : `You applied to ${F(m)} jobs. Their windows are green.`; $('#get').hidden = ext || !desk;
   $('#jobs').replaceChildren(...L.slice(0, shown).map(item)); $('#more').hidden = L.length <= shown;
 }
 // ---------- applying. The extension fills the form; without it the same button just opens the form.
 const FORM = { gh: j => `https://job-boards.greenhouse.io/embed/job_app?for=${j.b}&token=${j.i.slice(2)}`, lv: j => j.u + '/apply', ab: j => j.u + '/application' }, formOf = j => FORM[j.i.slice(0, 2)]?.(j) || j.u;
 let mine = {}, asked = new Set(), ext = false; try { mine = JSON.parse(localStorage.applied || '{}'); } catch { }
+let saved = {}; try { saved = JSON.parse(localStorage.saved || '{}'); } catch { }
+const savedCount = () => { const n = Object.keys(saved).length, b = $('#saved'); if (b) b.textContent = n ? `★ Saved (${F(n)})` : '★ Saved'; };
+const mkSave = j => { const s = el('button', 'save'), set = () => { const on = !!saved[j.i]; s.textContent = on ? '★ Saved' : '☆ Save'; s.className = on ? 'save on' : 'save'; s.setAttribute('aria-pressed', on ? 'true' : 'false'); }; set(); s.onclick = e => { e.preventDefault(); if (saved[j.i]) delete saved[j.i]; else saved[j.i] = Date.now(); try { localStorage.saved = JSON.stringify(saved); } catch { } set(); savedCount(); if (savedView) tell(); }; return s; };
 const keep = () => { try { localStorage.applied = JSON.stringify(mine); } catch { } }, green = () => { D?.jobs.forEach(j => j.a = !!mine[j.i]); if (city?.b) paint(); }, desk = matchMedia('(hover: hover) and (pointer: fine)').matches;
-function acts(j) { const d = el('div', 'acts'); if (mine[j.i]) { d.append(el('b', 'did', 'You applied')); const u = el('button', 'undo', 'Undo'); u.onclick = () => { delete mine[j.i]; gone[j.i] = 1; try { localStorage.unapplied = JSON.stringify(gone); } catch { } changed(j); }; d.append(u); return d; }
+function acts(j) { const d = el('div', 'acts'); if (mine[j.i]) { d.append(el('b', 'did', 'You applied')); const u = el('button', 'undo', 'Undo'); u.onclick = () => { delete mine[j.i]; gone[j.i] = 1; try { localStorage.unapplied = JSON.stringify(gone); } catch { } changed(j); }; d.append(u, mkSave(j)); return d; }
   const a = el('a', 'apply', 'Apply'); a.href = formOf(j); a.target = '_blank'; a.rel = 'noopener'; a.dataset.job = j.i; a.setAttribute('aria-label', `Apply: ${j.t}, ${j.c}`); a.addEventListener('click', () => { asked.add(j.i); setTimeout(() => changed(j), 400); }); d.append(a);
-  if (asked.has(j.i)) { const y = el('button', '', 'I applied'); y.onclick = () => { mine[j.i] = Date.now(); delete gone[j.i]; try { localStorage.unapplied = JSON.stringify(gone); } catch { } changed(j); }; d.append(y); } else { const r = el('a', 'read', 'Read the post'); r.href = j.u; r.target = '_blank'; r.rel = 'noopener'; d.append(r); } return d; }
+  if (asked.has(j.i)) { const y = el('button', '', 'I applied'); y.onclick = () => { mine[j.i] = Date.now(); delete gone[j.i]; try { localStorage.unapplied = JSON.stringify(gone); } catch { } changed(j); }; d.append(y); } else { const r = el('a', 'read', 'Read the post'); r.href = j.u; r.target = '_blank'; r.rel = 'noopener'; d.append(r); } d.append(mkSave(j)); return d; }
 let gone = {}; try { gone = JSON.parse(localStorage.unapplied || '{}'); } catch { }
 function changed(j) { keep(); green(); tell(); if (!$('#card').hidden && $('#card').dataset.job === j?.i) card(j); }
 document.addEventListener('lit-apply', e => { ext = true; let n = 0; try { for (const i of JSON.parse(e.detail)) if (typeof i === 'string' && !mine[i] && !gone[i]) { mine[i] = Date.now(); n++; } } catch { } if (!D) return; if (n) { keep(); green(); } $('#card').hidden || acting(); tell(); });
@@ -43,9 +53,11 @@ const update = ms => { shown = 12; tell(); run(ms); };
 function card(j) { const on = lit(j); $('#card').className = on ? '' : 'off'; $('#cc').textContent = `${j.c} · ${j.p} · posted ${ago(j.h)}`; $('#ct').textContent = j.t; $('#cq').textContent = j.w ? `“${j.w}”` : j.n === 0 ? 'Internship or trainee job. The post gives no number of years.' : 'The post does not say how many years it wants.'; $('#card').dataset.job = j.i; $('#ca').replaceChildren(acts(j)); $('#card').hidden = false; }
 $('#cx').onclick = () => $('#card').hidden = true;
 { let sx, p0, moved, down = false; cv.onpointerdown = e => { down = true; sx = e.clientX; p0 = pan; moved = 0; }; cv.onpointermove = e => { if (!down) return; const d = e.clientX - sx; moved = Math.max(moved, Math.abs(d)); if (moved > 6) { pan = Math.max(0, Math.min(Math.max(0, city.wide - city.W), p0 - d)); paint(); } }; cv.onpointercancel = () => down = false; cv.onpointerup = e => { down = false; if (moved > 6 || !city) return; const b = cv.getBoundingClientRect(), j = city.at(e.clientX - b.left, e.clientY - b.top, pan); j ? card(j) : $('#card').hidden = true; }; }
-$('#yrs').oninput = e => { if (!D) return; intro = false; years = +e.target.value; update(520); };
-$('#town').onchange = e => { intro = false; town = e.target.value; update(); }; let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { if (!D) return; intro = false; word = e.target.value.trim().toLowerCase(); update(); }, 250); };
-$('#when').onclick = e => { const b = e.target.closest('button[data-d]'); if (!b || !D) return; fresh = +b.dataset.d; intro = false; [...$('#when').children].forEach(c => c.classList.toggle('on', c === b)); update(); };
+const exitSaved = () => { if (savedView) { savedView = false; $('#saved').classList.remove('on'); } };
+$('#yrs').oninput = e => { if (!D) return; intro = false; exitSaved(); years = +e.target.value; update(520); };
+$('#town').onchange = e => { intro = false; exitSaved(); town = e.target.value; update(); }; let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { if (!D) return; intro = false; exitSaved(); word = e.target.value.trim().toLowerCase(); update(); }, 250); };
+$('#when').onclick = e => { const b = e.target.closest('button[data-d]'); if (!b || !D) return; exitSaved(); fresh = +b.dataset.d; intro = false; [...$('#when').children].forEach(c => c.classList.toggle('on', c === b)); update(); };
+$('#saved').onclick = () => { if (!D) return; savedView = !savedView; $('#saved').classList.toggle('on', savedView); intro = false; update(); };
 $('#more').onclick = () => { shown += 24; tell(); }; let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => city && size(), 150); });
 
 // ---------- the picture to share
@@ -57,7 +69,7 @@ $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(word
 $('#send').onclick = () => $('#pic').toBlob(async b => { const f = new File([b], 'lit-windows.png', { type: 'image/png' }); if (navigator.canShare?.({ files: [f] })) try { return await navigator.share({ files: [f], text: words() }); } catch (e) { if (e.name === 'AbortError') return; } const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'lit-windows.png'; l.click(); });
 
 try {
-  D = await load(); city = new City(D.jobs); green(); const c = {}; D.jobs.forEach(j => j.p.split(', ').forEach(t => c[t] = (c[t] || 0) + 1)); $('#town').append(new Option('All of India', ''), ...Object.entries(c).filter(([t, n]) => n > 15 && t !== 'India').sort((a, b) => b[1] - a[1]).map(([t, n]) => new Option(`${t} (${F(n)})`, t)));
+  D = await load(); city = new City(D.jobs); green(); savedCount(); const c = {}; D.jobs.forEach(j => j.p.split(', ').forEach(t => c[t] = (c[t] || 0) + 1)); $('#town').append(new Option('All of India', ''), ...Object.entries(c).filter(([t, n]) => n > 15 && t !== 'India').sort((a, b) => b[1] - a[1]).map(([t, n]) => new Option(`${t} (${F(n)})`, t)));
   const jr = D.jobs.filter(j => j.j && j.n >= 2 && /\b(junior|jr)\b/i.test(j.t)).sort((a, b) => b.h - a.h); $('#junior').hidden = !jr.length; $('#jr').replaceChildren(...jr.slice(0, 8).map(item));
   $('#howt').textContent = `${F(D.boards)} companies’ own job boards were read, last at ${new Date(D.at).toLocaleString('en-IN', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}. They list ${F(D.jobs.length)} jobs in India. ${F(D.old)} more were left out because they were posted over a year ago and are still up. The boards are read again every two hours.`;
   await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); const h = new URLSearchParams(location.search).get('y'); if (h && +h >= 0 && +h <= 15) { years = +h; $('#yrs').value = years; }
