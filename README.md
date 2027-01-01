@@ -4,7 +4,7 @@ Every window is a real open job in India. Set your years of experience and see w
 
 https://litwindows.pages.dev
 
-The job list is newest first, jobs posted in the last three days carry a **New** badge, and a **Posted** filter (past week / month / three months) narrows to the latest. **Save** any job (★) to keep it in a Saved view — stored only in your browser, nothing leaves the device.
+The job list is newest first, jobs posted in the last three days carry a **New** badge, and a **Posted** filter (past week / month / three months) narrows to the latest. **Save** any job (★) to keep it in a Saved view — stored only in your browser, nothing leaves the device. Your filters live in the URL, so any search can be shared or bookmarked (**Copy link** in the share sheet).
 
 Every two hours a GitHub Action reads the public job boards that 337 companies publish on Greenhouse, Lever, Ashby, SmartRecruiters and Workable, keeps the jobs in India, and finds the sentence where each post says how many years it wants. On 31 December 2026 that was 2,882 jobs, and 63 of them were open to zero experience.
 
